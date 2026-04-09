@@ -12,6 +12,12 @@ const swaggerSpec = require("./swagger");
 app.use(cors());
 app.use(express.json());
 
+app.get('/', (req, res) => {
+  res.status(200).json({
+    message: "Backend is running 🚀",
+    status: "success"
+  });
+});
 
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use("/api", productRoutes);
