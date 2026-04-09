@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Product App</title>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    .search-box {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input,
+    textarea {
+      padding: 8px;
+      margin: 5px;
+      width: 250px;
+    }
+
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      border: none;
+    }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .card {
+      background: white;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .card img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+    }
+
+    .price {
+      color: green;
+      font-weight: bold;
+    }
+
+    .detail-box {
+      background: white;
+      padding: 15px;
+      margin-top: 10px;
+    }
+
+    .loading {
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>🔍 Product Search</h2>
+
+  <div class="search-box">
+    <input id="search" placeholder="Search product..." />
+    <button onclick="search()">Search</button>
+  </div>
+
+  <div class="loading" id="loading"></div>
+  <div class="products" id="results"></div>
+
+  <hr />
+
+  <h2>📄 Product Detail</h2>
+  <div id="detail"></div>
+
+  <hr />
+
+  <h2>➕ Add Product</h2>
+  <input id="name" placeholder="Name" />
+  <input id="price" placeholder="Price" />
+  <input id="image" placeholder="Image URL" /><br />
+  <textarea id="desc" placeholder="Description"></textarea><br />
+  <button onclick="addProduct()">Add Product</button>
+
+  <script>
+    const API = "http://localhost:5000/api";
+
+    // 🔍 Search
+    async function search() {
+      const q = document.getElementById("search").value;
+
+      document.getElementById("loading").innerText = "Loading...";
+      document.getElementById("results").innerHTML = "";
+
+      try {
+        const res = await fetch(`${API}/products?q=${q}`);
+        const data = await res.json();
+
+        if (!data.length) {
+          document.getElementById("results").innerHTML = "No products found";
+          return;
+        }
+
+        document.getElementById("results").innerHTML =
+          data.map(p => `
+            <div class="card" onclick="getDetail('${p.id}')">
+              <img src="${p.images?.[0] || 'https://via.placeholder.com/150'}" />
+              <div>${p.name}</div>
+              <div class="price">₹${p.price}</div>
+            </div>
+          `).join("");
+
+      } catch (err) {
+        alert("Error fetching products");
+      } finally {
+        document.getElementById("loading").innerText = "";
+      }
+    }
+
+    // 📄 Detail
+    async function getDetail(id) {
+      try {
+        const res = await fetch(`${API}/products/${id}`);
+        const p = await res.json();
+
+        document.getElementById("detail").innerHTML = `
+          <div class="detail-box">
+            <h3>${p.name}</h3>
+            <img src="${p.images?.[0]}" width="200"/>
+            <p>${p.description}</p>
+            <p class="price">₹${p.price}</p>
+          </div>
+        `;
+      } catch {
+        alert("Error loading product");
+      }
+    }
+
+    // ➕ Add Product
+    async function addProduct() {
+      const name = document.getElementById("name").value;
+      const price = document.getElementById("price").value;
+      const image = document.getElementById("image").value;
+      const desc = document.getElementById("desc").value;
+
+      if (!name || !price) {
+        alert("Name and price required!");
+        return;
+      }
+
+      const product = {
+        name,
+        price: parseFloat(price),
+        description: desc,
+        sku: "SKU" + Date.now(),
+        images: [image]
+      };
+
+      try {
+        await fetch(`${API}/admin/products`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(product)
+        });
+
+        alert("Product Added!");
+        search(); // refresh list
+
+      } catch {
+        alert("Error adding product");
+      }
+    }
+  </script>
+
+</body>
+
+</html>
